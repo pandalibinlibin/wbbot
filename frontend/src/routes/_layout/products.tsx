@@ -2,13 +2,14 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useState, useEffect } from "react";
 import { ProductDetailsModal } from "@/components/Products/ProductDetailsModal";
+import { AnalyticsModal } from "@/components/Products/AnalyticsModal";
 
 export const Route = createFileRoute("/_layout/products")({
   component: ProductsPage,
 });
 
 function ProductsPage() {
-  const { t } = useTranslation("products");
+  const { t } = useTranslation();
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -17,6 +18,7 @@ function ProductsPage() {
   const [limit] = useState(10); // Products per page
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [syncStatus, setSyncStatus] = useState<string>("");
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -28,15 +30,23 @@ function ProductsPage() {
     const checkShopId = () => {
       // 优先从URL读取，其次从localStorage
       const urlParams = new URLSearchParams(window.location.search);
-      const urlShopId = urlParams.get("shopId") || "";
+      const urlShopIdParam = urlParams.get("shopId") || "";
       const savedShopId = localStorage.getItem("selectedShopId");
 
       // 如果URL中有shopId，使用URL中的值
-      if (urlShopId) {
-        setUrlShopId(urlShopId);
+      if (
+        urlShopIdParam &&
+        urlShopIdParam !== "undefined" &&
+        urlShopIdParam !== "null"
+      ) {
+        setUrlShopId(urlShopIdParam);
         // 同步到localStorage
-        localStorage.setItem("selectedShopId", urlShopId);
-      } else if (savedShopId) {
+        localStorage.setItem("selectedShopId", urlShopIdParam);
+      } else if (
+        savedShopId &&
+        savedShopId !== "undefined" &&
+        savedShopId !== "null"
+      ) {
         // 如果URL中没有但localStorage有，使用localStorage的值
         setUrlShopId(savedShopId);
         // 更新URL
@@ -44,8 +54,13 @@ function ProductsPage() {
         url.searchParams.set("shopId", savedShopId);
         window.history.replaceState({}, "", url.toString());
       } else {
-        // 都没有，设置为空
+        // 都没有，清空状态和localStorage
         setUrlShopId("");
+        localStorage.removeItem("selectedShopId");
+        // 清除URL中的shopId参数
+        const url = new URL(window.location.href);
+        url.searchParams.delete("shopId");
+        window.history.replaceState({}, "", url.toString());
       }
     };
 
@@ -105,7 +120,6 @@ function ProductsPage() {
         });
 
         if (!response.ok) {
-          const text = await response.text();
           throw new Error(`HTTP ${response.status}: ${response.statusText}`);
         }
 
@@ -247,22 +261,26 @@ function ProductsPage() {
 
   // 如果没有选择店铺，显示提示
   if (
-    (!urlShopId ||
-      urlShopId.trim() === "" ||
-      urlShopId === "undefined" ||
-      urlShopId === "null") &&
-    !loading
+    !urlShopId ||
+    urlShopId.trim() === "" ||
+    urlShopId === "undefined" ||
+    urlShopId === "null"
   ) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold text-gray-900">
-            Product Management
+            {t("products.title")}
           </h1>
+          <p className="text-gray-600">{t("products.description")}</p>
         </div>
-        <div className="text-center py-8">
-          <p className="text-gray-500">
-            Please select a shop from the WB Tokens page to view products.
+        <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-8 text-center">
+          <div className="text-yellow-800 text-lg font-medium mb-2">
+            {t("products.selectShopFirst")}
+          </div>
+          <p className="text-yellow-600 text-sm">
+            Please use the shop selector at the top of the page to choose a
+            shop.
           </p>
         </div>
       </div>
@@ -395,15 +413,26 @@ function ProductsPage() {
                     {new Date(product.updatedAt).toLocaleDateString()}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                    <button
-                      onClick={() => {
-                        setSelectedProduct(product);
-                        setShowDetailsModal(true);
-                      }}
-                      className="text-indigo-600 hover:text-indigo-900"
-                    >
-                      Details
-                    </button>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setShowDetailsModal(true);
+                        }}
+                        className="text-indigo-600 hover:text-indigo-900"
+                      >
+                        Details
+                      </button>
+                      <button
+                        onClick={() => {
+                          setSelectedProduct(product);
+                          setShowAnalyticsModal(true);
+                        }}
+                        className="text-green-600 hover:text-green-900"
+                      >
+                        {t("analytics.button")}
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
@@ -491,6 +520,16 @@ function ProductsPage() {
           product={selectedProduct}
           isOpen={showDetailsModal}
           onClose={() => setShowDetailsModal(false)}
+          tokenId={urlShopId}
+        />
+      )}
+
+      {/* Analytics Modal */}
+      {showAnalyticsModal && selectedProduct && (
+        <AnalyticsModal
+          product={selectedProduct}
+          isOpen={showAnalyticsModal}
+          onClose={() => setShowAnalyticsModal(false)}
           tokenId={urlShopId}
         />
       )}

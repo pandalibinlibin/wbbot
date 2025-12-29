@@ -261,33 +261,31 @@ class WBAPIClient:
 
     # Analytics API Base URL
     ANALYTICS_API_BASE_URL = "https://seller-analytics-api.wildberries.ru"
-    async def get_sales_funnel_analytics(
-        self, nm_ids: list[int], start_date:str, end_date: str
+    
+    async def get_sales_funnel_history(
+        self, nm_ids: list[int], start_date: str, end_date: str
     ) -> dict[str, Any]:
         """
-        Get sales funnel analytics data for products within data range.
-
-        Uses POST /api/analytics/v3/sales-funnel/products endpoint
-        which supports up to 365 days of historical data.
-
+        Get sales funnel history data with daily breakdown.
+        
+        Uses POST /api/analytics/v3/sales-funnel/products/history endpoint
+        which returns daily statistics for up to 7 days.
+        
         Args:
-            nm_ids: List of product IDs (nomenclature IDs)
+            nm_ids: List of product IDs (max 20)
             start_date: Start date in YYYY-MM-DD format
             end_date: End date in YYYY-MM-DD format
-
+            
         Returns:
             dict with API response:
             {
                 "success": bool,
-                "data": dict | None,
+                "data": list | None,  # Array of products with daily history
                 "error": str | None
             }
         """
         try:
             payload = {
-                "brandNames": [],
-                "subjectIds": [],
-                "tagIds": [],
                 "nmIds": nm_ids,
                 "selectedPeriod": {
                     "start": start_date,
@@ -295,21 +293,18 @@ class WBAPIClient:
                 },
                 "aggregationLevel": "day",
             }
-
+            
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(
-                    f"{self.ANALYTICS_API_BASE_URL}/api/analytics/v3/sales-funnel/products",
+                    f"{self.ANALYTICS_API_BASE_URL}/api/analytics/v3/sales-funnel/products/history",
                     headers=self.headers,
                     json=payload,
                 )
-
+                
                 if response.status_code == 200:
                     data = response.json()
-                    # Handle case where products whave no data (new products)
-                    # Return default value instead of error
-                    if not data.get("data"):
-                        data = {"data": []}
-                    
+                    if not data:
+                        data = []
                     return {"success": True, "data": data, "error": None}
                 elif response.status_code == 400:
                     return {
@@ -317,7 +312,6 @@ class WBAPIClient:
                         "data": None,
                         "error": f"Bad request: {response.text}",
                     }
-
                 elif response.status_code == 401:
                     return {
                         "success": False,

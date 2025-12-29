@@ -3,7 +3,53 @@
 import type { CancelablePromise } from './core/CancelablePromise';
 import { OpenAPI } from './core/OpenAPI';
 import { request as __request } from './core/request';
-import type { ItemsReadItemsData, ItemsReadItemsResponse, ItemsCreateItemData, ItemsCreateItemResponse, ItemsReadItemData, ItemsReadItemResponse, ItemsUpdateItemData, ItemsUpdateItemResponse, ItemsDeleteItemData, ItemsDeleteItemResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PrivateCreateUserData, PrivateCreateUserResponse, ProductsGetProductsData, ProductsGetProductsResponse, ProductsGetProductsByShopData, ProductsGetProductsByShopResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WbTokensCreateWbTokenData, WbTokensCreateWbTokenResponse, WbTokensReadWbTokensData, WbTokensReadWbTokensResponse, WbTokensReadWbTokenData, WbTokensReadWbTokenResponse, WbTokensUpdateWbTokenData, WbTokensUpdateWbTokenResponse, WbTokensDeleteWbTokenData, WbTokensDeleteWbTokenResponse } from './types.gen';
+import type { AnalyticsGetProductAnalyticsData, AnalyticsGetProductAnalyticsResponse, ItemsReadItemsData, ItemsReadItemsResponse, ItemsCreateItemData, ItemsCreateItemResponse, ItemsReadItemData, ItemsReadItemResponse, ItemsUpdateItemData, ItemsUpdateItemResponse, ItemsDeleteItemData, ItemsDeleteItemResponse, LoginLoginAccessTokenData, LoginLoginAccessTokenResponse, LoginTestTokenResponse, LoginRecoverPasswordData, LoginRecoverPasswordResponse, LoginResetPasswordData, LoginResetPasswordResponse, LoginRecoverPasswordHtmlContentData, LoginRecoverPasswordHtmlContentResponse, PrivateCreateUserData, PrivateCreateUserResponse, ProductsGetProductsData, ProductsGetProductsResponse, ProductsGetProductsByShopData, ProductsGetProductsByShopResponse, ProductsGetCachedProductsData, ProductsGetCachedProductsResponse, ProductsManualSyncProductsData, ProductsManualSyncProductsResponse, ProductsGetCacheStatisticsData, ProductsGetCacheStatisticsResponse, ProductsClearExpiredCacheResponse, ProductsGetSubjectCharacteristicsData, ProductsGetSubjectCharacteristicsResponse, ProductsInvalidateSubjectCharacteristicsCacheData, ProductsInvalidateSubjectCharacteristicsCacheResponse, ProductsGetCharacteristicsCacheStatsResponse, UsersReadUsersData, UsersReadUsersResponse, UsersCreateUserData, UsersCreateUserResponse, UsersReadUserMeResponse, UsersDeleteUserMeResponse, UsersUpdateUserMeData, UsersUpdateUserMeResponse, UsersUpdatePasswordMeData, UsersUpdatePasswordMeResponse, UsersRegisterUserData, UsersRegisterUserResponse, UsersReadUserByIdData, UsersReadUserByIdResponse, UsersUpdateUserData, UsersUpdateUserResponse, UsersDeleteUserData, UsersDeleteUserResponse, UtilsTestEmailData, UtilsTestEmailResponse, UtilsHealthCheckResponse, WbTokensCreateWbTokenData, WbTokensCreateWbTokenResponse, WbTokensReadWbTokensData, WbTokensReadWbTokensResponse, WbTokensReadWbTokenData, WbTokensReadWbTokenResponse, WbTokensUpdateWbTokenData, WbTokensUpdateWbTokenResponse, WbTokensDeleteWbTokenData, WbTokensDeleteWbTokenResponse } from './types.gen';
+
+export class AnalyticsService {
+    /**
+     * Get Product Analytics
+     * Get analytics data for a product with optional auto-collection.
+     *
+     * Fetches daily analytics data for the last N days (max 7).
+     * If auto_collect=true (default), automatically fetches missing data from WB API.
+     * If auto_collect=false, only returns cached data from database.
+     *
+     * Args:
+     * nm_id: Product nomenclature ID
+     * token_id: WB Token ID
+     * days: Number of days to fetch (1-7, default 7)
+     * auto_collect: Automatically collect missing data (default true)
+     * session: Database session
+     * current_user: Current authenticated user
+     *
+     * Returns:
+     * Analytics data with collection info and metrics
+     * @param data The data for the request.
+     * @param data.nmId
+     * @param data.tokenId WB Token ID
+     * @param data.days Number of days (max 7)
+     * @param data.autoCollect Automatically collect missing data
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static getProductAnalytics(data: AnalyticsGetProductAnalyticsData): CancelablePromise<AnalyticsGetProductAnalyticsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/analytics/product/{nm_id}',
+            path: {
+                nm_id: data.nmId
+            },
+            query: {
+                token_id: data.tokenId,
+                days: data.days,
+                auto_collect: data.autoCollect
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+}
 
 export class ItemsService {
     /**
@@ -285,6 +331,173 @@ export class ProductsService {
             errors: {
                 422: 'Validation Error'
             }
+        });
+    }
+    
+    /**
+     * Get Cached Products
+     * Get products from cache with intelligent caching strategy.
+     * Returns cached data if valid, otherwise syncs from WB API automatically.
+     * @param data The data for the request.
+     * @param data.tokenId
+     * @param data.limit Number of products to return
+     * @param data.offset Number of products to skip
+     * @param data.forceRefresh Force refresh from WB API
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static getCachedProducts(data: ProductsGetCachedProductsData): CancelablePromise<ProductsGetCachedProductsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/products/cached/{token_id}',
+            path: {
+                token_id: data.tokenId
+            },
+            query: {
+                limit: data.limit,
+                offset: data.offset,
+                force_refresh: data.forceRefresh
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Manual Sync Products
+     * Manually sync products for a specific token from WB API.
+     * This will force refresh the cache with retry mechanism.
+     * @param data The data for the request.
+     * @param data.tokenId
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static manualSyncProducts(data: ProductsManualSyncProductsData): CancelablePromise<ProductsManualSyncProductsResponse> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/api/v1/products/sync/{token_id}',
+            path: {
+                token_id: data.tokenId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Get Cache Statistics
+     * Get cache statistics for monitoring and debugging
+     * @param data The data for the request.
+     * @param data.tokenId Optional: Get stats for specific token
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static getCacheStatistics(data: ProductsGetCacheStatisticsData = {}): CancelablePromise<ProductsGetCacheStatisticsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/products/cache/stats',
+            query: {
+                token_id: data.tokenId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Clear Expired Cache
+     * Clear expired cache entries (maintenance endpoint).
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static clearExpiredCache(): CancelablePromise<ProductsClearExpiredCacheResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/products/cache/expired'
+        });
+    }
+    
+    /**
+     * Get Subject Characteristics
+     * Get all characteristics for a specific subject from WB Content API with intelligent caching.
+     *
+     * This endpoint returns complete characteristics list for a subject including:
+     * - All possible characteristics (not just filled ones)
+     * - Popular field indicators
+     * - Required field markers
+     * - Cached data when available (7-day TTL)
+     *
+     * Args:
+     * subject_id: WB subject ID to get characteristics for
+     * token_id: WB Token ID for API authentication (from currently selected shop)
+     * force_refresh: Force refresh from WB API even if cache is valid
+     * @param data The data for the request.
+     * @param data.subjectId
+     * @param data.tokenId WB Token ID for API authentication
+     * @param data.forceRefresh Force refresh from WB API
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static getSubjectCharacteristics(data: ProductsGetSubjectCharacteristicsData): CancelablePromise<ProductsGetSubjectCharacteristicsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/products/subject/{subject_id}/characteristics',
+            path: {
+                subject_id: data.subjectId
+            },
+            query: {
+                token_id: data.tokenId,
+                force_refresh: data.forceRefresh
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Invalidate Subject Characteristics Cache
+     * Manually invalidate cache for a specific subject's characteristics.
+     *
+     * This is useful when you know the subject characteristics have been updated
+     * and you want to force a refresh from WB API.
+     * @param data The data for the request.
+     * @param data.subjectId
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static invalidateSubjectCharacteristicsCache(data: ProductsInvalidateSubjectCharacteristicsCacheData): CancelablePromise<ProductsInvalidateSubjectCharacteristicsCacheResponse> {
+        return __request(OpenAPI, {
+            method: 'DELETE',
+            url: '/api/v1/products/subject/{subject_id}/characteristics/cache',
+            path: {
+                subject_id: data.subjectId
+            },
+            errors: {
+                422: 'Validation Error'
+            }
+        });
+    }
+    
+    /**
+     * Get Characteristics Cache Stats
+     * Get statistics about the subject characteristics cache.
+     *
+     * Returns information about:
+     * - Total cached subjects
+     * - Expired entries
+     * - Valid entries
+     * - Cache configuration
+     * @returns unknown Successful Response
+     * @throws ApiError
+     */
+    public static getCharacteristicsCacheStats(): CancelablePromise<ProductsGetCharacteristicsCacheStatsResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/api/v1/products/characteristics/cache/stats'
         });
     }
 }

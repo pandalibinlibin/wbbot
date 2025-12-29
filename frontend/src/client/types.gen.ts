@@ -174,6 +174,26 @@ export type WBTokenUpdate = {
     is_active?: (boolean | null);
 };
 
+export type AnalyticsGetProductAnalyticsData = {
+    /**
+     * Automatically collect missing data
+     */
+    autoCollect?: boolean;
+    /**
+     * Number of days (max 7)
+     */
+    days?: number;
+    nmId: number;
+    /**
+     * WB Token ID
+     */
+    tokenId: string;
+};
+
+export type AnalyticsGetProductAnalyticsResponse = ({
+    [key: string]: unknown;
+});
+
 export type ItemsReadItemsData = {
     limit?: number;
     skip?: number;
@@ -270,6 +290,77 @@ export type ProductsGetProductsByShopData = {
 };
 
 export type ProductsGetProductsByShopResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsGetCachedProductsData = {
+    /**
+     * Force refresh from WB API
+     */
+    forceRefresh?: boolean;
+    /**
+     * Number of products to return
+     */
+    limit?: number;
+    /**
+     * Number of products to skip
+     */
+    offset?: number;
+    tokenId: string;
+};
+
+export type ProductsGetCachedProductsResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsManualSyncProductsData = {
+    tokenId: string;
+};
+
+export type ProductsManualSyncProductsResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsGetCacheStatisticsData = {
+    /**
+     * Optional: Get stats for specific token
+     */
+    tokenId?: (string | null);
+};
+
+export type ProductsGetCacheStatisticsResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsClearExpiredCacheResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsGetSubjectCharacteristicsData = {
+    /**
+     * Force refresh from WB API
+     */
+    forceRefresh?: boolean;
+    subjectId: number;
+    /**
+     * WB Token ID for API authentication
+     */
+    tokenId: string;
+};
+
+export type ProductsGetSubjectCharacteristicsResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsInvalidateSubjectCharacteristicsCacheData = {
+    subjectId: number;
+};
+
+export type ProductsInvalidateSubjectCharacteristicsCacheResponse = ({
+    [key: string]: unknown;
+});
+
+export type ProductsGetCharacteristicsCacheStatsResponse = ({
     [key: string]: unknown;
 });
 

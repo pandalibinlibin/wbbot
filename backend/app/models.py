@@ -332,13 +332,18 @@ class CacheSyncLogPublic(CacheSyncLogBase):
 # Analytics Models for WB Sales-Funnel Data
 
 class WBProductAnalyticsBase(SQLModel):
-    """Base model for WB product sales funnel analytics data"""
+    """
+    Base model for WB product sales funnel analytics data.
+    
+    Uses data from WB API /api/analytics/v3/sales-funnel/products/history endpoint.
+    This endpoint returns daily statistics for up to 7 days.
+    """
     
     token_id: uuid.UUID = Field(foreign_key="wb_token.id", description="WB Token ID")
     nm_id: int = Field(description="WB article number (nomenclature ID)", index=True)
     date: str = Field(description="Analytics date in YYYY-MM-DD format", index=True)
 
-    # Product basic information (from API response)
+    # Product basic information
     title: str | None = Field(default=None, description="Product card name")
     vendor_code: str | None = Field(default=None, description="Seller's article")
     brand_name: str | None = Field(default=None, description="Brand name")
@@ -346,48 +351,25 @@ class WBProductAnalyticsBase(SQLModel):
     subject_name: str | None = Field(default=None, description="Subject name")
     tags: str | None = Field(default=None, sa_column=Column(JSON), description="Product tags as JSON array")
     
-    # Product ratings
-    product_rating: float | None = Field(default=None, description="Product rating (productRating)")
-    feedback_rating: float | None = Field(default=None, description="Feedback rating (feedbackRating)")
-    
-    # Stock information
-    stock_wb: int = Field(default=0, description="Stock at WB warehouses (stocks.wb)")
-    stock_mp: int = Field(default=0, description="Stock at seller warehouses (stocks.mp)")
-    stock_balance_sum: int = Field(default=0, description="Total stock balance (stocks.balanceSum)")
-    
-    # Main WB Sales-Funnel API metrics
+    # Main sales funnel metrics from history API
     open_count: int = Field(default=0, description="Product page views (openCount)")
     cart_count: int = Field(default=0, description="Added to cart quantity (cartCount)")
     order_count: int = Field(default=0, description="Ordered products quantity (orderCount)")
-    order_sum: int = Field(default=0, description="Ordered amount (orderSum)")
+    order_sum: int = Field(default=0, description="Ordered amount in rubles (orderSum)")
     buyout_count: int = Field(default=0, description="Purchased products quantity (buyoutCount)")
-    buyout_sum: int = Field(default=0, description="Purchase amount (buyoutSum)")
-    cancel_count: int = Field(default=0, description="Cancelled products quantity (cancelCount)")
-    cancel_sum: int = Field(default=0, description="Cancelled amount (cancelSum)")
-    avg_price: int = Field(default=0, description="Average price (avgPrice)")
-    avg_orders_count_per_day: float = Field(default=0.0, description="Average orders per day (avgOrdersCountPerDay)")
-    share_order_percent: float = Field(default=0.0, description="Share in revenue % (shareOrderPercent)")
-    add_to_wishlist: int = Field(default=0, description="Adds to favorites (addToWishlist)")
-    localization_percent: int = Field(default=0, description="Local orders within same region % (localizationPercent)")
+    buyout_sum: int = Field(default=0, description="Purchase amount in rubles (buyoutSum)")
+    add_to_wishlist: int = Field(default=0, description="Adds to favorites (addToWishlistCount)")
     
-    # WB Club metrics
-    wb_club_order_count: int = Field(default=0, description="WB Club orders (wbClub.orderCount)")
-    wb_club_order_sum: int = Field(default=0, description="WB Club order amount (wbClub.orderSum)")
-    wb_club_buyout_count: int = Field(default=0, description="WB Club buyouts (wbClub.buyoutCount)")
-    wb_club_buyout_sum: int = Field(default=0, description="WB Club buyout amount (wbClub.buyoutSum)")
-    wb_club_cancel_count: int = Field(default=0, description="WB Club cancellations (wbClub.cancelCount)")
-    wb_club_cancel_sum: int = Field(default=0, description="WB Club cancel amount (wbClub.cancelSum)")
-    wb_club_avg_price: int = Field(default=0, description="WB Club average price (wbClub.avgPrice)")
-    
-    # Conversion rate metrics
-    add_to_cart_percent: int = Field(default=0, description="Add to cart conversion rate % (conversions.addToCartPercent)")
-    cart_to_order_percent: int = Field(default=0, description="Cart to order conversion rate % (conversions.cartToOrderPercent)")
-    buyout_percent: int = Field(default=0, description="Buyout conversion rate % (conversions.buyoutPercent)")
+    # Conversion rate metrics from history API
+    add_to_cart_percent: int = Field(default=0, description="Add to cart conversion rate % (addToCartConversion)")
+    cart_to_order_percent: int = Field(default=0, description="Cart to order conversion rate % (cartToOrderConversion)")
+    buyout_percent: int = Field(default=0, description="Buyout conversion rate % (buyoutPercent)")
+
 
 class WBProductAnalytics(WBProductAnalyticsBase, table=True):
     """WB Product Analytics table"""
     
-    __tablename__ = "wb_product_analytics"
+    __tablename__ = "wbproductanalytics"
     
     id: uuid.UUID = Field(default_factory=uuid.uuid4, primary_key=True)
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -414,35 +396,21 @@ class WBProductAnalyticsUpdate(SQLModel):
     subject_id: int | None = None
     subject_name: str | None = None
     tags: str | None = None
-    product_rating: float | None = None
-    feedback_rating: float | None = None
-    stock_wb: int | None = None
-    stock_mp: int | None = None
-    stock_balance_sum: int | None = None
     
+    # Sales funnel metrics
     open_count: int | None = None
     cart_count: int | None = None
     order_count: int | None = None
     order_sum: int | None = None
     buyout_count: int | None = None
     buyout_sum: int | None = None
-    cancel_count: int | None = None
-    cancel_sum: int | None = None
-    avg_price: int | None = None
-    avg_orders_count_per_day: float | None = None
-    share_order_percent: float | None = None
     add_to_wishlist: int | None = None
-    localization_percent: int | None = None
-    wb_club_order_count: int | None = None
-    wb_club_order_sum: int | None = None
-    wb_club_buyout_count: int | None = None
-    wb_club_buyout_sum: int | None = None
-    wb_club_cancel_count: int | None = None
-    wb_club_cancel_sum: int | None = None
-    wb_club_avg_price: int | None = None
+    
+    # Conversion metrics
     add_to_cart_percent: int | None = None
     cart_to_order_percent: int | None = None
     buyout_percent: int | None = None
+    
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
 
