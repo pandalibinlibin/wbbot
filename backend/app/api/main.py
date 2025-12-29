@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api.routes import items, login, private, users, utils, wb_tokens, products
+from app.api.routes import items, login, private, users, utils, wb_tokens, products, analytics
 from app.core.config import settings
 
 api_router = APIRouter()
@@ -10,6 +10,7 @@ api_router.include_router(utils.router)
 api_router.include_router(items.router)
 api_router.include_router(wb_tokens.router, prefix="/wb-tokens", tags=["wb-tokens"])
 api_router.include_router(products.router, prefix="/products", tags=["products"])
+api_router.include_router(analytics.router, prefix="/analytics", tags=["analytics"])
 
 
 if settings.ENVIRONMENT == "local":

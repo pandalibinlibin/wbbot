@@ -258,3 +258,85 @@ class WBAPIClient:
 
         except Exception as e:
             return {"success": False, "data": None, "error": str(e)}
+
+    # Analytics API Base URL
+    ANALYTICS_API_BASE_URL = "https://seller-analytics-api.wildberries.ru"
+    async def get_sales_funnel_analytics(
+        self, nm_ids: list[int], start_date:str, end_date: str
+    ) -> dict[str, Any]:
+        """
+        Get sales funnel analytics data for products within data range.
+
+        Uses POST /api/analytics/v3/sales-funnel/products endpoint
+        which supports up to 365 days of historical data.
+
+        Args:
+            nm_ids: List of product IDs (nomenclature IDs)
+            start_date: Start date in YYYY-MM-DD format
+            end_date: End date in YYYY-MM-DD format
+
+        Returns:
+            dict with API response:
+            {
+                "success": bool,
+                "data": dict | None,
+                "error": str | None
+            }
+        """
+        try:
+            payload = {
+                "brandNames": [],
+                "subjectIds": [],
+                "tagIds": [],
+                "nmIds": nm_ids,
+                "selectedPeriod": {
+                    "start": start_date,
+                    "end": end_date,
+                },
+                "aggregationLevel": "day",
+            }
+
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                response = await client.post(
+                    f"{self.ANALYTICS_API_BASE_URL}/api/analytics/v3/sales-funnel/products",
+                    headers=self.headers,
+                    json=payload,
+                )
+
+                if response.status_code == 200:
+                    data = response.json()
+                    # Handle case where products whave no data (new products)
+                    # Return default value instead of error
+                    if not data.get("data"):
+                        data = {"data": []}
+                    
+                    return {"success": True, "data": data, "error": None}
+                elif response.status_code == 400:
+                    return {
+                        "success": False,
+                        "data": None,
+                        "error": f"Bad request: {response.text}",
+                    }
+
+                elif response.status_code == 401:
+                    return {
+                        "success": False,
+                        "data": None,
+                        "error": "Unauthorized: Invalid token",
+                    }
+                elif response.status_code == 429:
+                    return {
+                        "success": False,
+                        "data": None,
+                        "error": "Rate limit exceeded: Too many requests",
+                    }
+                else:
+                    return {
+                        "success": False,
+                        "data": None,
+                        "error": f"HTTP {response.status_code}: {response.text}"
+                    }
+        except httpx.TimeoutException:
+            return {"success": False, "data": None, "error": "Request timeout"}
+        except Exception as e:
+            return {"success": False, "data": None, "error": str(e)}
